@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35931.197 d17.13
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "pp1_vika", "pp1_vika\pp1_vika.vcxproj", "{21845362-70D1-4641-92BC-F1D992398824}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{21845362-70D1-4641-92BC-F1D992398824}.Debug|x64.ActiveCfg = Debug|x64
+		{21845362-70D1-4641-92BC-F1D992398824}.Debug|x64.Build.0 = Debug|x64
+		{21845362-70D1-4641-92BC-F1D992398824}.Debug|x86.ActiveCfg = Debug|Win32
+		{21845362-70D1-4641-92BC-F1D992398824}.Debug|x86.Build.0 = Debug|Win32
+		{21845362-70D1-4641-92BC-F1D992398824}.Release|x64.ActiveCfg = Release|x64
+		{21845362-70D1-4641-92BC-F1D992398824}.Release|x64.Build.0 = Release|x64
+		{21845362-70D1-4641-92BC-F1D992398824}.Release|x86.ActiveCfg = Release|Win32
+		{21845362-70D1-4641-92BC-F1D992398824}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {47503774-3F1B-43DC-803C-E125D706A51C}
+	EndGlobalSection
+EndGlobal

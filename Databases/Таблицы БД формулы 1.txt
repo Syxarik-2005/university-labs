@@ -1,0 +1,195 @@
+/*==============================================================*/
+/* DBMS name:      ORACLE Version 19c                           */
+/* Created on:     02.11.2025 9:17:05                           */
+/*==============================================================*/
+
+
+alter table "Команды"
+   drop constraint FK_КОМАНДЫ_RELATIONS_СТРАНЫ;
+
+alter table "Пилоты"
+   drop constraint FK_ПИЛОТЫ_RELATIONS_КОМАНДЫ;
+
+alter table "Пилоты"
+   drop constraint FK_ПИЛОТЫ_RELATIONS_СТРАНЫ;
+
+alter table "Результаты"
+   drop constraint FK_РЕЗУЛЬТА_RELATIONS_СОРЕВНОВ;
+
+alter table "Результаты"
+   drop constraint FK_РЕЗУЛЬТА_RELATIONS_ПИЛОТЫ;
+
+alter table "Соревнования"
+   drop constraint FK_СОРЕВНОВ_RELATIONS_ТРАССЫ;
+
+alter table "Трассы"
+   drop constraint FK_ТРАССЫ_RELATIONS_СТРАНЫ;
+
+drop index "Relationship_1_FK";
+
+drop table "Команды" cascade constraints;
+
+drop index "Relationship_3_FK";
+
+drop index "Relationship_2_FK";
+
+drop table "Пилоты" cascade constraints;
+
+drop index "Relationship_7_FK";
+
+drop index "Relationship_6_FK";
+
+drop table "Результаты" cascade constraints;
+
+drop index "Relationship_5_FK";
+
+drop table "Соревнования" cascade constraints;
+
+drop table "Страны" cascade constraints;
+
+drop index "Relationship_4_FK";
+
+drop table "Трассы" cascade constraints;
+
+/*==============================================================*/
+/* Table: "Команды"                                             */
+/*==============================================================*/
+create table "Команды" (
+   "team_id"            CHAR(10)              not null,
+   "country_id"         CHAR(10),
+   "name"               CHAR(10),
+   "chief"              CHAR(10),
+   constraint PK_КОМАНДЫ primary key ("team_id")
+);
+
+/*==============================================================*/
+/* Index: "Relationship_1_FK"                                   */
+/*==============================================================*/
+create index "Relationship_1_FK" on "Команды" (
+   "country_id" ASC
+);
+
+/*==============================================================*/
+/* Table: "Пилоты"                                              */
+/*==============================================================*/
+create table "Пилоты" (
+   "pilot_id"           CHAR(10)              not null,
+   "team_id"            CHAR(10),
+   "country_id"         CHAR(10),
+   "name"               CHAR(10),
+   "surname"            CHAR(10),
+   "birthday"           CHAR(10),
+   constraint PK_ПИЛОТЫ primary key ("pilot_id")
+);
+
+/*==============================================================*/
+/* Index: "Relationship_2_FK"                                   */
+/*==============================================================*/
+create index "Relationship_2_FK" on "Пилоты" (
+   "team_id" ASC
+);
+
+/*==============================================================*/
+/* Index: "Relationship_3_FK"                                   */
+/*==============================================================*/
+create index "Relationship_3_FK" on "Пилоты" (
+   "country_id" ASC
+);
+
+/*==============================================================*/
+/* Table: "Результаты"                                          */
+/*==============================================================*/
+create table "Результаты" (
+   "result_id"          CHAR(10)              not null,
+   "pilot_id"           CHAR(10),
+   "competition_id"     CHAR(10),
+   "position"           CHAR(10),
+   constraint PK_РЕЗУЛЬТАТЫ primary key ("result_id")
+);
+
+/*==============================================================*/
+/* Index: "Relationship_6_FK"                                   */
+/*==============================================================*/
+create index "Relationship_6_FK" on "Результаты" (
+   "competition_id" ASC
+);
+
+/*==============================================================*/
+/* Index: "Relationship_7_FK"                                   */
+/*==============================================================*/
+create index "Relationship_7_FK" on "Результаты" (
+   "pilot_id" ASC
+);
+
+/*==============================================================*/
+/* Table: "Соревнования"                                        */
+/*==============================================================*/
+create table "Соревнования" (
+   "competition_id"     CHAR(10)              not null,
+   "track_id"           CHAR(10),
+   "name"               CHAR(10),
+   "competition_date"   CHAR(10),
+   constraint PK_СОРЕВНОВАНИЯ primary key ("competition_id")
+);
+
+/*==============================================================*/
+/* Index: "Relationship_5_FK"                                   */
+/*==============================================================*/
+create index "Relationship_5_FK" on "Соревнования" (
+   "track_id" ASC
+);
+
+/*==============================================================*/
+/* Table: "Страны"                                              */
+/*==============================================================*/
+create table "Страны" (
+   "country_id"         CHAR(10)              not null,
+   "country_name"       CHAR(10),
+   constraint PK_СТРАНЫ primary key ("country_id")
+);
+
+/*==============================================================*/
+/* Table: "Трассы"                                              */
+/*==============================================================*/
+create table "Трассы" (
+   "track_id"           CHAR(10)              not null,
+   "country_id"         CHAR(10),
+   "track_name"         CHAR(10),
+   constraint PK_ТРАССЫ primary key ("track_id")
+);
+
+/*==============================================================*/
+/* Index: "Relationship_4_FK"                                   */
+/*==============================================================*/
+create index "Relationship_4_FK" on "Трассы" (
+   "country_id" ASC
+);
+
+alter table "Команды"
+   add constraint FK_КОМАНДЫ_RELATIONS_СТРАНЫ foreign key ("country_id")
+      references "Страны" ("country_id");
+
+alter table "Пилоты"
+   add constraint FK_ПИЛОТЫ_RELATIONS_КОМАНДЫ foreign key ("team_id")
+      references "Команды" ("team_id");
+
+alter table "Пилоты"
+   add constraint FK_ПИЛОТЫ_RELATIONS_СТРАНЫ foreign key ("country_id")
+      references "Страны" ("country_id");
+
+alter table "Результаты"
+   add constraint FK_РЕЗУЛЬТА_RELATIONS_СОРЕВНОВ foreign key ("competition_id")
+      references "Соревнования" ("competition_id");
+
+alter table "Результаты"
+   add constraint FK_РЕЗУЛЬТА_RELATIONS_ПИЛОТЫ foreign key ("pilot_id")
+      references "Пилоты" ("pilot_id");
+
+alter table "Соревнования"
+   add constraint FK_СОРЕВНОВ_RELATIONS_ТРАССЫ foreign key ("track_id")
+      references "Трассы" ("track_id");
+
+alter table "Трассы"
+   add constraint FK_ТРАССЫ_RELATIONS_СТРАНЫ foreign key ("country_id")
+      references "Страны" ("country_id");
+

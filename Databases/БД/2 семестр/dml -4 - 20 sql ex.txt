@@ -1,0 +1,283 @@
+dml -4 - 20 sql ex
+
+-4) Удалить из таблицы Product те модели, которые отсутствуют в других таблицах
+delete from Product
+where model not in (select model from pc)
+and model not in (select model from laptop)
+and model not in (select model from printer);
+-3) Заменить любое количество повторяющихся пробелов в названиях кораблей из таблицы Ships на один пробел Microsoft SQL Server!!!
+UPDATE Ships
+SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' '),
+    class = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(class, '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' ')
+WHERE name LIKE '%  %' OR class LIKE '%  %';
+-2) Добавьте один дюйм к размеру экрана каждого блокнота,
+выпущенного производителями E и B, и уменьшите его цену на $100.
+update laptop
+set screen =screen+1, price=price-100
+where model in (
+select model
+from product
+where maker in ('e', 'b')
+);
+-1) Из каждой группы ПК с одинаковым номером модели в таблице PC удалить все строки кроме строки с наибольшим для этой группы кодом (столбец code).
+delete from pc
+where code not in (
+select max(code)
+from pc
+group by model
+);
+1) Добавить в таблицу PC следующую модель:
+code: 20
+model: 2111
+speed: 950
+ram: 512
+hd: 60
+cd: 52x
+price: 1100
+
+insert into pc (code, model, speed, ram,hd,cd,price)
+values (20, 2111,950,512,60,'52x',1100);
+2)Добавить в таблицу Product следующие продукты производителя Z:
+принтер модели 4003, ПК модели 4001 и блокнот модели 4002
+insert into Product(maker, model, type)
+values ('Z', '4003', 'Printer'), 
+('Z', '4001', 'PC'), 
+('Z', '4002', 'Laptop');
+3) Добавить в таблицу PC модель 4444 с кодом 22, имеющую скорость процессора 1200 и цену 1350.
+insert into PC(code, model, speed, price)
+values (22, 4444, 1200,1350);
+4) Для каждого из тех дней, когда на пункте с ежедневной отчетностью был расход, но не было прихода,
+добавить в таблицу income_o за этот день для соответствующего пункта запись с inc, равным округленному до сотен значению out.
+insert into income_o (point,date,inc)
+select point, date, round(out,-2)
+from Outcome_o
+where not exists (
+select 1
+from Income_o
+where Income_o.point = Outcome_o.point 
+      and Income_o.date = Outcome_o.date
+);
+5) Удалить из таблицы PC компьютеры, имеющие минимальный объем диска или памяти.
+delete from pc
+where 
+hd = (select min(hd) from pc)
+or ram = (select min(ram) from pc);
+6) Удалить все блокноты, выпускаемые производителями, которые не выпускают принтеры.
+DELETE FROM Laptop
+WHERE model IN (
+    SELECT model
+    FROM Product
+    WHERE maker NOT IN (
+        SELECT maker
+        FROM Product
+        WHERE type = 'Printer'
+    )
+);
+7) Для кораблей, которые принимали участие всего в двух сражениях, поменять результаты (result) этих сражений.
+update Outcomes
+set result = (
+select result
+from Outcomes as O2
+Where O2.ship=Outcomes.ship
+and O2.battle <> Outcomes.battle
+)
+Where ship in (
+select ship
+from Outcomes
+group by ship
+having count(battle)=2
+);
+8) Удалите из таблицы Ships все корабли, потопленные в сражениях.
+delete from ships
+where name in (
+select ship
+from Outcomes 
+Where result = 'sunk'
+);
+9) Измените данные в таблице Classes так, чтобы калибры орудий измерялись в
+сантиметрах (1 дюйм=2,5см), а водоизмещение в метрических тоннах (1
+метрическая тонна = 1,1 тонны). Водоизмещение вычислить с точностью до
+целых.
+update classes 
+set bore = bore*2.5, 
+displacement = round(displacement/1.1, 0);
+10) Добавить в таблицу PC те модели ПК из Product, которые отсутствуют в таблице PC.
+
+При этом модели должны иметь следующие характеристики:
+
+1. Код равен номеру модели плюс максимальный код, который был до вставки.
+
+2. Скорость, объем памяти и диска, а также скорость CD должны иметь максимальные характеристики среди всех имеющихся в таблице PC.
+
+3. Цена должна быть средней среди всех ПК, имевшихся в таблице PC до вставки.
+
+INSERT INTO PC (code, model, speed, ram, hd, cd, price)
+SELECT 
+    -- 1 Код (числовое значение модели + текущий максимальный код)
+    CAST(model AS INT) + (SELECT MAX(code) FROM PC),
+    model,
+    -- 2 Максимальные характеристики из имеющихся
+    (SELECT MAX(speed) FROM PC),
+    (SELECT MAX(ram) FROM PC),
+    (SELECT MAX(hd) FROM PC),
+    (SELECT MAX(cd) FROM PC),
+    -- 3 Средняя цена
+    (SELECT AVG(price) FROM PC)
+FROM Product
+WHERE type = 'PC' 
+  AND model NOT IN (SELECT model FROM PC);
+
+INSERT INTO PC (code, model, speed, ram, hd, cd, price)
+SELECT 
+    -- 1 Код
+    CAST(model AS INT) + (SELECT MAX(code) FROM PC),
+    model,
+    -- 2 Максимальные характеристики
+    (SELECT MAX(speed) FROM PC),
+    (SELECT MAX(ram) FROM PC),
+    (SELECT MAX(hd) FROM PC),
+    -- 3 поиск максимума для CD (как число)
+    (SELECT CAST(MAX(CAST(REPLACE(cd, 'x', '') AS INT)) AS VARCHAR) + 'x' FROM PC),
+    -- 4 Средняя цена
+    (SELECT AVG(price) FROM PC)
+FROM Product
+WHERE type = 'PC' 
+  AND model NOT IN (SELECT model FROM PC);
+
+11) Для каждой группы блокнотов с одинаковым номером модели добавить запись в таблицу PC со следующими характеристиками:
+код: минимальный код блокнота в группе +20;
+модель: номер модели блокнота +1000;
+скорость: максимальная скорость блокнота в группе;
+ram: максимальный объем ram блокнота в группе *2;
+hd: максимальный объем hd блокнота в группе *2;
+cd: cd c максимальной скоростью среди всех ПК;
+цена: максимальная цена блокнота в группе, уменьшенная в 1,5 раза
+insert into PC (code, model, speed, ram, hd, cd, price)
+select 
+min(code)+20,
+cast(model as INT)+1000,
+max(speed),
+max(ram)*2,
+max(hd)*2,
+(select top 1 cd
+from pc
+order by cast(replace(cd,'x','')as INT) desc
+),
+max(price)/1.5
+from laptop
+group by model;
+
+12!) Добавить отсутствующие в таблице Ships головные корабли из Outcomes. Годом спуска на воду считать средний округленный до целого числа год по кораблям страны добавляемого корабля. Если средний год неизвестен, запись не вносить.
+
+insert into ships(name, class, launched)
+select distinct o.ship,c.class,ay.avg_year
+from Outcomes o
+join classes c on o.ship=c.class
+join (
+select c1.country, round(avg(cast(s1.launched as float)),0) as avg_year
+from Ships s1
+join classes c1 on s1.class = c1.class
+group by c1.country
+) ay on c.country=ay.country
+where o.ship not in (select name from ships)
+and ay.avg_year is not null;
+
+13) Потопить в следующем сражении суда, которые в первой своей битве были повреждены и больше не участвовали ни в каких сражениях. Если следующего сражения для такого судна не существует в базе данных, не вносить его в таблицу Outcomes. Замечание: в базе данных нет двух сражений, которые состоялись бы в один день.
+insert into Outcomes (ship, battle, result)
+select o.ship, b.next_battle, 'sunk'
+from Outcomes o
+join (
+select
+name,
+lead(name) over (order by date) as next_battle
+from Battles
+) b on o.battle=b.name
+where o.result='damaged'
+and b.next_battle is not null
+and o.ship not in (
+select ship
+from Outcomes
+group by ship
+having count(*)>1
+);
+14) Удалите классы, имеющие в базе данных менее трех кораблей (учесть корабли из Outcomes).
+delete from Classes
+where class in (
+select c.class
+from classes c
+left join (
+select name, class
+from ships
+union
+select ship, ship from Outcomes where ship in (select class from Classes)
+) as s on c.class = s.class
+group by c.class
+having count(s.name)<3
+);
+
+15) Для каждого пассажира удалить из таблицы pass_in_trip все записи о его полетах, кроме первого и последнего.
+
+DELETE pit
+FROM Pass_in_trip pit
+JOIN Trip t ON pit.trip_no = t.trip_no
+WHERE 
+    EXISTS (
+        SELECT 1 FROM Pass_in_trip pit2 
+        JOIN Trip t2 ON pit2.trip_no = t2.trip_no
+        WHERE pit2.id_psg = pit.id_psg 
+          AND pit2.date + t2.time_out < pit.date + t.time_out
+    )
+    AND 
+    EXISTS (
+        SELECT 1 FROM Pass_in_trip pit3 
+        JOIN Trip t3 ON pit3.trip_no = t3.trip_no
+        WHERE pit3.id_psg = pit.id_psg 
+          AND pit3.date + t3.time_out > pit.date + t.time_out
+    )
+
+with cte as (
+select 
+row_number() over (partition by id_psg order by date, time_out) as rn_asc,
+row_number() over (partition by id_psg order by date desc, time_out desc) as rn_desc
+from Pass_in_trip pit
+join Trip t on pit.trip_no=t.trip_no
+)
+delete from cte
+where rn_asc > 1 and rn_desc > 1;
+
+16) Отчислить из команды игроков, ни разу не попадавших в заявку на матч в текущем сезоне.
+delete from players
+where player_id not in
+(select player_id from Lineups);
+
+17) Удалить из таблицы PC компьютеры, у которых величина hd попадает в тройку наименьших значений.
+delete from pc
+where hd in (
+select distinct top 3 hd
+from pc
+order by hd);
+
+18) по сайту sql ex но без проверки
+Для каждой модели принтера, цена которой выше средней по таблице Printer, установить цену, равную этой средней цене
+
+update Printer
+set price = (select avg(price) from printer)
+where price > (select avg(price) from printer);
+
+19) Для каждого производителя ПК, у которого в таблице PC есть модели с объемом диска менее 10 Гб, увеличить объем диска в этих моделях до 10 Гб.
+update pc
+set hd = 10
+where hd < 10
+and model in (
+select model 
+from product
+where maker in (
+select maker
+from Product join pc on Product.model = pc.model
+where pc.hd<10
+)
+);
+Список провинившихся производителей, а затем модели с маленьким диском
+20) Удалить из таблицы Laptop те блокноты, объем диска которых меньше минимального объема диска ПК.
+delete from laptop
+where hd < (select min(hd) from pc);

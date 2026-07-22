@@ -1,0 +1,34 @@
+# Visual Studio
+.vs/
+*.ipch
+*.db
+*.opendb
+*.sdf
+*.suo
+*.user
+*.userosv
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+build/
+bin/
+obj/
+
+# Python / Virtual Envs
+.venv/
+venv/
+ENV/
+__pycache__/
+*.pyc
+
+# IDEs
+.idea/
+.vscode/
+
+# OS junk
+Thumbs.db
+Desktop.ini

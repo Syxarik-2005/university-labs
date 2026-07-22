@@ -1,0 +1,229 @@
+51-55
+60-64
+
+Найдите названия кораблей, имеющих наибольшее число орудий среди всех имеющихся кораблей такого же водоизмещения (учесть корабли из таблицы Outcomes).
+
+Собрать всё в одну таблицу+ характеристики (displacement и numGuns) из таблицы Classes.
+Отфильтровать: Оставляем только те корабли, у которых число орудий равно максимальному для их водоизмещения.
+
+WITH All_Ships AS (
+
+    SELECT name, displacement, numGuns
+    FROM Ships JOIN Classes ON Ships.class = Classes.class
+    UNION
+    SELECT ship, displacement, numGuns
+    FROM Outcomes JOIN Classes ON ship = class
+)
+SELECT name
+FROM All_Ships A
+WHERE numGuns = (
+    SELECT MAX(numGuns)
+    FROM All_Ships B
+    WHERE B.displacement = A.displacement
+);
+
+Определить названия всех кораблей из таблицы Ships, которые могут быть линейным японским кораблем,
+имеющим число главных орудий не менее девяти, калибр орудий менее 19 дюймов и водоизмещение не более 65 тыс.тонн
+Select S.name
+from Ships S
+join Classes C ON S.class = C.class
+Where C.country='Japan'
+AND C.type='bb' --линейный
+AND C.numGuns>=9
+AND C.bore<19
+AND C.displacement<=65000;
+
+Определите среднее число орудий для классов линейных кораблей.
+Получить результат с точностью до 2-х десятичных знаков.
+SELECT ROUND(AVG(numGuns), 2)
+FROM Classes
+WHERE type = 'bb';
+
+С точностью до 2-х десятичных знаков определите среднее число орудий всех линейных кораблей (учесть корабли из таблицы Outcomes).
+SELECT ROUND(AVG(numGuns), 2)
+FROM (
+    -- 1 Линкоры из таблицы Ships
+    SELECT S.name, C.numGuns
+    FROM Ships S 
+    JOIN Classes C ON S.class = C.class
+    WHERE C.type = 'bb'
+
+    UNION
+
+    -- 2 Линкоры из таблицы Outcomes
+    SELECT O.ship, C.numGuns
+    FROM Outcomes O 
+    JOIN Classes C ON O.ship = C.class
+    WHERE C.type = 'bb'
+)
+
+SELECT ROUND(AVG(numGuns), 2) AS Avg_Guns
+FROM (
+    -- Собираем уникальный список (имя корабля и его класс)
+    SELECT name, class FROM Ships
+    UNION
+    -- Добавляем головные корабли из Outcomes (те, чье имя совпадает с классом)
+    SELECT ship, ship FROM Outcomes WHERE ship IN (SELECT class FROM Classes)
+) S
+JOIN Classes C ON S.class = C.class
+WHERE C.type = 'bb';
+
+Для каждого класса определите год, когда был спущен на воду первый корабль этого класса. Если год спуска на воду головного корабля неизвестен, определите минимальный год спуска на воду кораблей этого класса. Вывести: класс, год.
+SELECT c.class, MIN(s.launched)
+FROM Classes c
+LEFT JOIN Ships s ON c.class = s.class
+GROUP BY c.class;
+
+Для каждого класса определите число кораблей этого класса, потопленных в сражениях. Вывести: класс и число потопленных кораблей.
+SELECT class,
+  (SELECT COUNT(DISTINCT ship)
+   FROM Outcomes
+   WHERE result = 'sunk'
+     AND (ship IN (SELECT name FROM Ships WHERE class = C.class) -- Корабли класса из Ships
+          OR ship = C.class) -- Или само имя класса (головной корабль)
+  ) AS count_sunk
+FROM Classes C;
+60-64
+Посчитать остаток денежных средств на начало дня 15/04/2001 на каждом пункте приема для базы данных с отчетностью не чаще одного раза в день. Вывод: пункт, остаток.
+Замечание. Не учитывать пункты, информации о которых нет до указанной даты.
+select point, sum(money) as remainder
+from (
+select point, inc as money
+from Income_o
+where "date" < TO_DATE('15/04/2001', 'DD/MM/YYYY')
+
+union all
+
+select point, -"out" as money
+from Outcome_o
+where "date" < TO_DATE('15/04/2001', 'DD/MM/YYYY')
+) trans
+group by point
+order by point;
+Посчитать остаток денежных средств на всех пунктах приема для базы данных с отчетностью не чаще одного раза в день.
+select sum(remainder) 
+from
+(select point, sum(money) as remainder
+from (
+select point, inc as money
+from Income_o
+
+union all
+
+select point, -"out" as money
+from Outcome_o
+) trans
+group by point
+order by point);
+
+select sum(money) from (
+  select inc as money from Income_o
+  union all
+  select -"out" from Outcome_o
+)
+Посчитать остаток денежных средств на всех пунктах приема на начало дня 15/04/2001 для базы данных с отчетностью не чаще одного раза в день.
+select sum(remainder)
+from 
+(
+select sum(money) as remainder
+from (
+select point, inc as money
+from Income_o
+where "date" < TO_DATE('15/04/2001', 'DD/MM/YYYY')
+
+union all
+
+select point, -"out" as money
+from Outcome_o
+where "date" < TO_DATE('15/04/2001', 'DD/MM/YYYY')
+) trans
+group by point
+order by point);
+Определить имена разных пассажиров, когда-либо летевших на одном и том же месте более одного раза.
+Select name
+from Passenger
+where ID_psg in (
+select ID_psg
+from Pass_in_trip
+group by ID_psg, place
+having count(*) > 1
+);
+Используя таблицы Income и Outcome, для каждого пункта приема определить дни, когда был приход, но не было расхода и наоборот.
+Вывод: пункт, дата, тип операции (inc/out), денежная сумма за день.
+Select point, "date", 'inc' as oper, sum(inc) as summ
+from Income
+where (point, "date") NOT IN (select point, "date" from Outcome)
+group by point, "date"
+union all
+select point, "date", 'out' as oper, sum("out") as summ
+from Outcome 
+where (point, "date") NOT IN (select point, "date" from Income)
+group by point, "date"
+order by 1,2;
+84,85,87,88
+Для каждой компании подсчитать количество перевезенных пассажиров (если они были в этом месяце) по декадам апреля 2003. При этом учитывать только дату вылета.
+Вывод: название компании, количество пассажиров за каждую декаду
+SELECT 
+    c.name,
+    COUNT(CASE WHEN EXTRACT(DAY FROM pt."date") BETWEEN 1 AND 10 THEN 1 END) AS d1,
+    COUNT(CASE WHEN EXTRACT(DAY FROM pt."date") BETWEEN 11 AND 20 THEN 1 END) AS d2,
+    COUNT(CASE WHEN EXTRACT(DAY FROM pt."date") BETWEEN 21 AND 31 THEN 1 END) AS d3
+FROM Company c
+JOIN Trip t ON c.ID_comp = t.ID_comp
+JOIN Pass_in_trip pt ON t.trip_no = pt.trip_no
+WHERE TO_CHAR(pt."date", 'YYYY-MM') = '2003-04'
+GROUP BY c.name
+Найти производителей, которые выпускают только принтеры или только PC.
+При этом искомые производители PC должны выпускать не менее 3 моделей.
+SELECT maker
+FROM Product
+GROUP BY maker
+HAVING COUNT(DISTINCT type) = 1 -- Выпускают только один вид продукции
+   AND (
+       (MAX(type) = 'Printer') -- Это принтеры
+       OR 
+       (MAX(type) = 'PC' AND COUNT(model) >= 3) -- Это PC и моделей минимум 3
+   );
+Считая, что пункт самого первого вылета пассажира является местом жительства, найти не москвичей, которые прилетали в Москву более одного раза.
+Вывод: имя пассажира, количество полетов в Москву
+SELECT name, COUNT(*) as moscow_flights
+FROM (
+    SELECT 
+        p.name, 
+        p.ID_psg,
+        t.town_to,
+        -- Находим самый первый город вылета для каждого пассажира
+        FIRST_VALUE(t.town_from) OVER (
+            PARTITION BY p.ID_psg 
+            ORDER BY pt."date", t.time_out
+        ) as home_town
+    FROM Passenger p
+    JOIN Pass_in_trip pt ON p.ID_psg = pt.ID_psg
+    JOIN Trip t ON pt.trip_no = t.trip_no
+) 
+WHERE home_town <> 'Moscow'  -- Если первый вылет был НЕ из Москвы
+  AND town_to = 'Moscow'     -- И прилетел пассажир В Москву
+GROUP BY ID_psg, name        -- Группируем по ID и имени (на случай одинаковых имен)
+HAVING COUNT(*) > 1          -- Прилетал в Москву больше одного раза
+Среди тех, кто пользуется услугами только одной компании, определить имена разных пассажиров, летавших чаще других.
+Вывести: имя пассажира, число полетов и название компании.
+WITH PassengerStats AS (
+    -- 1. Считаем количество полетов и уникальных компаний для каждого пассажира
+    SELECT 
+        p.name, 
+        p.ID_psg,
+        COUNT(*) as trip_cnt,
+        MAX(c.name) as comp_name
+    FROM Pass_in_trip pt
+    JOIN Trip t ON pt.trip_no = t.trip_no
+    JOIN Company c ON t.ID_comp = c.ID_comp
+    JOIN Passenger p ON pt.ID_psg = p.ID_psg
+    GROUP BY p.ID_psg, p.name
+    HAVING COUNT(DISTINCT t.ID_comp) = 1 -- Только одна компания
+)
+-- 2. Выбираем тех, у кого количество полетов равно максимальному в этом списке
+SELECT name, trip_cnt, comp_name
+FROM PassengerStats
+WHERE trip_cnt = (SELECT MAX(trip_cnt) FROM PassengerStats)
+
+

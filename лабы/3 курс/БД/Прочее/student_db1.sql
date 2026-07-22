@@ -1,0 +1,1 @@
+select * from d8_student s where s.city=(select city from d8_university u);
